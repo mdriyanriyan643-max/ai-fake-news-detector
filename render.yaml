@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: veritasguard-ai-fake-news-detector
+    runtime: docker
+    plan: free
+    autoDeploy: true
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_DEBUG
+        value: "false"
+      - key: PUBLIC_DEMO_MODE
+        value: "true"
+      - key: ENABLE_LIVE_WEB_VERIFICATION
+        value: "true"
+      - key: STRICT_FACT_CHECK_MODE
+        value: "true"
+      - key: OCR_BACKEND
+        value: "auto"

@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeritasGuard AI — AI Fake News Detector & Reliable Web Verifier</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">VG</div>
+      <div>
+        <h1>VeritasGuard AI <span class="tag-pro">v2.0</span></h1>
+        <p class="subtitle">Multi-Modal Verifier &amp; Debugger</p>
+      </div>
+    </div>
+    <nav class="site-nav" aria-label="Primary Navigation">
+      <a href="#detector" class="nav-link">Detector</a>
+      <a href="#how-it-works" class="nav-link">Pipeline</a>
+      <a href="#trusted-network" class="nav-link">Sources</a>
+      <a href="#api-docs" class="nav-link">API</a>
+    </nav>
+    <div class="topbar-actions">
+      <div id="healthPill" class="health-pill">Checking engines...</div>
+      <button id="btnSources" class="btn btn-ghost btn-sm" type="button">Sources</button>
+      <button id="btnSettings" class="btn btn-ghost btn-sm" type="button">Config</button>
+    </div>
+  </header>
+
+  <!-- Website Hero Banner -->
+  <section class="hero-section">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <div class="hero-kicker">AI + LIVE FACT-CHECK VERIFICATION PLATFORM</div>
+        <h2>Verify Any News, URL, or WhatsApp Screenshot Before You Believe or Share It</h2>
+        <p class="hero-desc">
+          VeritasGuard AI decomposes claims, runs WhatsApp Error Level Analysis (ELA) &amp; multi-pass OCR,
+          audits domain typosquatting, and cross-verifies every fact across Reuters, AP, BBC, PIB Fact Check,
+          Snopes, Alt News, and Wikipedia before issuing a calibrated <strong>REAL</strong> or <strong>FAKE</strong> verdict.
+        </p>
+        <div class="hero-cta-row">
+          <button type="button" class="btn btn-primary hero-jump" data-jump-mode="text">Verify News Text</button>
+          <button type="button" class="btn btn-ghost hero-jump" data-jump-mode="url">Inspect Article URL</button>
+          <button type="button" class="btn btn-ghost hero-jump" data-jump-mode="whatsapp_image">Scan WhatsApp Image</button>
+        </div>
+      </div>
+      <div class="hero-stats-grid">
+        <div class="stat-card">
+          <div class="stat-num" id="heroCvAcc">92.5%</div>
+          <div class="stat-label">5-Fold CV AI Accuracy</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">3 Inputs</div>
+          <div class="stat-label">Text · URL · WhatsApp PNG/JPG</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="heroSourceCount">80+</div>
+          <div class="stat-label">Tier-1 &amp; IFCN Verified Portals</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num">ELA + OCR</div>
+          <div class="stat-label">Tamper Heatmap &amp; QR Scan</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Interactive Fake News Detector Studio -->
+  <main id="detector" class="layout">
+    <!-- Left Column: Input Workbench + History -->
+    <section class="panel input-panel">
+      <div class="panel-header">
+        <h2>1. Submit News for Investigation</h2>
+        <span class="muted-small">Text · URL · WhatsApp Image</span>
+      </div>
+
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-mode="text" type="button">Text / Forward</button>
+        <button class="mode-tab" data-mode="url" type="button">News URL</button>
+        <button class="mode-tab" data-mode="whatsapp_image" type="button">WhatsApp Image</button>
+      </div>
+
+      <form id="verifyForm">
+        <!-- Mode: Text -->
+        <div id="pane-text" class="mode-pane active">
+          <label class="field-label" for="inputText">Paste Claim, Headline, or WhatsApp Forwarded Message</label>
+          <textarea id="inputText" rows="6" placeholder="Paste suspicious news text, viral WhatsApp forward, or breaking claim here..."></textarea>
+        </div>
+
+        <!-- Mode: URL -->
+        <div id="pane-url" class="mode-pane">
+          <label class="field-label" for="inputUrl">Enter News Article or Social Media URL</label>
+          <input id="inputUrl" type="url" placeholder="https://example.com/news/breaking-claim..." />
+          <p class="hint">Inspects HTTPS, redirects, domain credibility tier, typosquatting, metadata, article text, and cross-verifies claims across reliable outlets.</p>
+        </div>
+
+        <!-- Mode: WhatsApp Image -->
+        <div id="pane-whatsapp_image" class="mode-pane">
+          <label class="field-label">Upload, Drag &amp; Drop, or Paste (<kbd>Ctrl+V</kbd>) WhatsApp Screenshot / Card</label>
+          <div id="dropZone" class="drop-zone" tabindex="0">
+            <input id="inputImage" type="file" accept="image/*" hidden />
+            <div id="dropPlaceholder">
+              <div class="drop-icon">IMG</div>
+              <p><strong>Click to upload</strong>, drag &amp; drop PNG/JPG/WEBP, or press <strong>Ctrl+V</strong> to paste screenshot</p>
+              <span class="muted-small">Runs WhatsApp UI detection, Error Level Analysis (ELA), QR scan &amp; multi-pass OCR</span>
+            </div>
+            <div id="imagePreviewWrap" class="preview-wrap hidden">
+              <img id="imagePreview" alt="Uploaded WhatsApp preview" />
+              <div class="preview-meta">
+                <span id="imageFileName">screenshot.png</span>
+                <button id="btnClearImage" type="button" class="btn-mini">Remove</button>
+              </div>
+            </div>
+          </div>
+          <label class="field-label mt-10" for="imageCaption">Optional Context / Caption (or extra URL)</label>
+          <input id="imageCaption" type="text" placeholder="Optional: add caption text or context received with this image..." />
+        </div>
+
+        <div class="submit-row">
+          <button id="btnAnalyze" class="btn btn-primary" type="submit">
+            <span class="spinner hidden" id="analyzeSpinner"></span>
+            <span id="btnAnalyzeLabel">Analyze, Debug &amp; Verify</span>
+          </button>
+          <button id="btnReset" class="btn btn-ghost" type="button">Clear</button>
+        </div>
+      </form>
+
+      <!-- 1-Click Demo Presets -->
+      <div class="demos-section">
+        <div class="section-title-row">
+          <h3>Quick Demo Cases</h3>
+          <span class="muted-small">1-click test</span>
+        </div>
+        <div id="demosList" class="demos-grid"></div>
+      </div>
+
+      <!-- Recent History -->
+      <div class="history-section">
+        <div class="section-title-row">
+          <h3>Verification History</h3>
+          <button id="btnClearHistory" class="btn-link" type="button">Clear</button>
+        </div>
+        <div id="historyList" class="history-list">
+          <p class="muted-small">No previous checks yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Live Debug Stream + Forensic Verdict Report -->
+    <section class="panel results-panel">
+      <!-- Empty / Welcome State -->
+      <div id="emptyState" class="empty-state">
+        <div class="shield-ring">AI</div>
+        <h2>Ready to Investigate &amp; Cross-Verify</h2>
+        <p>Submit a text claim, news URL, or WhatsApp screenshot on the left, or click any <strong>Quick Demo Case</strong>. VeritasGuard decomposes claims, runs forensic checks, queries reliable websites (Reuters, AP, BBC, PIB Fact Check, Snopes, Alt News, Wikipedia), and renders a verified <strong>REAL</strong> or <strong>FAKE</strong> verdict.</p>
+        <div class="pill-row">
+          <span class="info-pill">Multi-Pass OCR + ELA Heatmap</span>
+          <span class="info-pill">IFCN Fact-Check Debunk Guard</span>
+          <span class="info-pill">Typosquat &amp; Domain Profiling</span>
+          <span class="info-pill">Hybrid TF-IDF AI Ensemble</span>
+        </div>
+      </div>
+
+      <!-- Live Debug Pipeline Stepper -->
+      <div id="livePipelineBox" class="live-pipeline hidden">
+        <div class="panel-header">
+          <h3>Live Investigation &amp; Debug Pipeline</h3>
+          <span id="liveStatusText" class="mono-badge">Running...</span>
+        </div>
+        <div id="liveSteps" class="live-steps"></div>
+      </div>
+
+      <!-- Final Verdict Report -->
+      <div id="reportContainer" class="hidden">
+        <div id="verdictHero" class="verdict-hero">
+          <div class="verdict-left">
+            <div class="verdict-meta-row">
+              <span id="verdictStatusBadge" class="status-badge">STATUS</span>
+              <span id="verdictInputType" class="mono-badge">TEXT</span>
+              <span id="verdictDuration" class="mono-badge">0 ms</span>
+            </div>
+            <div class="verdict-main-row">
+              <div id="verdictBadge" class="verdict-badge">REAL</div>
+              <div class="confidence-box">
+                <div class="conf-label">Confidence</div>
+                <div id="verdictConfidence" class="conf-value">0%</div>
+                <div class="conf-bar-track"><div id="confBarFill" class="conf-bar-fill"></div></div>
+              </div>
+            </div>
+            <p id="verdictExplanation" class="verdict-explanation"></p>
+          </div>
+          <div class="verdict-actions">
+            <button id="btnExportJson" class="btn btn-ghost btn-sm" type="button">Export JSON</button>
+            <button id="btnExportMd" class="btn btn-ghost btn-sm" type="button">Export Report (.md)</button>
+          </div>
+        </div>
+
+        <!-- Extracted Subject Preview -->
+        <div class="extracted-box">
+          <div class="extracted-label">Analyzed Claim / Extracted Headline</div>
+          <div id="extractedTitle" class="extracted-title"></div>
+          <details class="raw-details">
+            <summary>Inspect full extracted text</summary>
+            <pre id="extractedFullText"></pre>
+          </details>
+        </div>
+
+        <!-- Forensic Inspection Tabs -->
+        <div class="report-tabs" role="tablist">
+          <button class="report-tab active" data-rtab="evidence" type="button">Web Evidence &amp; Claims</button>
+          <button class="report-tab" data-rtab="debug" type="button">Debug &amp; Provider Telemetry</button>
+          <button class="report-tab" data-rtab="forensics" type="button">Image ELA &amp; OCR</button>
+          <button class="report-tab" data-rtab="ai" type="button">AI, Linguistics &amp; URL</button>
+        </div>
+
+        <!-- Tab 1: Web Evidence & Claims -->
+        <div id="rtab-evidence" class="rtab-pane active">
+          <h4>Atomic Claims Checked</h4>
+          <div id="claimsList" class="claims-list"></div>
+
+          <h4 class="mt-16">Reliable Websites &amp; Cross-Verification Matrix</h4>
+          <div id="evidenceList" class="evidence-list"></div>
+        </div>
+
+        <!-- Tab 2: Debug & Provider Telemetry -->
+        <div id="rtab-debug" class="rtab-pane">
+          <h4>Stage-by-Stage Pipeline Trace</h4>
+          <div id="debugTraceList" class="debug-trace-list"></div>
+
+          <h4 class="mt-16">Live Website &amp; Search Provider HTTP Logs</h4>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Provider</th>
+                  <th>Status</th>
+                  <th>Hits</th>
+                  <th>Latency</th>
+                  <th>Query Executed</th>
+                </tr>
+              </thead>
+              <tbody id="providerLogsBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Tab 3: Image ELA & OCR -->
+        <div id="rtab-forensics" class="rtab-pane">
+          <div id="noImageNote" class="muted-box">No image was attached to this verification run. Upload a WhatsApp screenshot in the "WhatsApp Image" tab to inspect Error Level Analysis (ELA) heatmaps, WhatsApp UI detection, QR decoding, and multi-pass OCR diagnostics.</div>
+          <div id="imageForensicsBody" class="hidden">
+            <div class="ela-grid">
+              <div class="ela-card">
+                <h5>Original Image</h5>
+                <img id="forensicOrigImg" alt="Original uploaded image" />
+              </div>
+              <div class="ela-card">
+                <h5>Error Level Analysis (ELA) Heatmap</h5>
+                <img id="forensicElaImg" alt="ELA tampering heatmap" />
+                <p class="hint mt-6">Bright localized regions differing sharply from background compression indicate possible text edits or spliced overlays.</p>
+              </div>
+            </div>
+            <div class="metrics-strip" id="imageMetricsStrip"></div>
+            <div class="two-col mt-14">
+              <div class="sub-card">
+                <h5>WhatsApp &amp; Tampering Signals</h5>
+                <ul id="waSignalsList" class="bullet-list"></ul>
+              </div>
+              <div class="sub-card">
+                <h5>OCR Engine Diagnostics</h5>
+                <div id="ocrMetaSummary" class="muted-small mb-6"></div>
+                <pre id="ocrCleanedText" class="code-box"></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: AI, Linguistics & URL -->
+        <div id="rtab-ai" class="rtab-pane">
+          <h4>5-Axis Credibility Score Breakdown</h4>
+          <div id="scoreBars" class="score-bars"></div>
+
+          <div class="two-col mt-16">
+            <div class="sub-card">
+              <h5>Hybrid AI Ensemble Attributions</h5>
+              <div id="aiSummaryLine" class="muted-small mb-8"></div>
+              <div class="token-group-label">Tokens Pushing Toward FAKE:</div>
+              <div id="aiFakeTokens" class="token-chips"></div>
+              <div class="token-group-label mt-10">Tokens Pushing Toward REAL:</div>
+              <div id="aiRealTokens" class="token-chips"></div>
+            </div>
+
+            <div class="sub-card">
+              <h5>Linguistic Red Flags &amp; Entities</h5>
+              <ul id="redFlagsList" class="bullet-list"></ul>
+              <div id="entitiesBox" class="entities-box mt-10"></div>
+            </div>
+          </div>
+
+          <div id="urlProfileCard" class="sub-card mt-14 hidden">
+            <h5>URL &amp; Domain Credibility Profile</h5>
+            <div id="urlProfileDetails"></div>
+          </div>
+
+          <div id="llmCard" class="sub-card mt-14 hidden">
+            <h5>Grounded LLM Reasoner</h5>
+            <div id="llmDetails"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Website Section: 5-Stage Pipeline Architecture -->
+  <section id="how-it-works" class="site-section">
+    <div class="section-container">
+      <div class="section-heading">
+        <span class="hero-kicker">TRANSPARENT VERIFICATION PIPELINE</span>
+        <h2>How VeritasGuard Debugs &amp; Verifies Every Claim</h2>
+        <p>Unlike black-box classifiers that guess from writing style alone, every input runs through five inspectable forensic stages.</p>
+      </div>
+      <div class="stage-cards-grid">
+        <article class="stage-card">
+          <div class="stage-num">01</div>
+          <h3>Multi-Modal Extraction</h3>
+          <p>Runs WhatsApp UI detection, JPEG Error Level Analysis (ELA) heatmaps, QR decoding, and multi-pass OCR—or scrapes URL metadata, redirects, and article bodies.</p>
+        </article>
+        <article class="stage-card">
+          <div class="stage-num">02</div>
+          <h3>Claim Decomposition</h3>
+          <p>Rejoins wrapped chat lines, isolates atomic factual assertions, detects forward/urgency traps, and strips viral hype before building targeted search queries.</p>
+        </article>
+        <article class="stage-card">
+          <div class="stage-num">03</div>
+          <h3>Reliable Web Cross-Check</h3>
+          <p>Queries Google News RSS, Bing News RSS, Wikipedia, DuckDuckGo, and IFCN fact-checkers concurrently—with debunk polarity protection so fact-checks register as refutations.</p>
+        </article>
+        <article class="stage-card">
+          <div class="stage-num">04</div>
+          <h3>Hybrid AI NLP Ensemble</h3>
+          <p>Evaluates word &amp; character TF-IDF n-grams using calibrated L2 Logistic Regression + Complement Naive Bayes with per-token attribution weights.</p>
+        </article>
+        <article class="stage-card">
+          <div class="stage-num">05</div>
+          <h3>Calibrated Final Verdict</h3>
+          <p>Fuses web corroboration, fact-checker overrides, source trust tiers, ELA tampering risk, and optional Multimodal LLM reasoning into a clear <strong>REAL</strong> or <strong>FAKE</strong> verdict.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Website Section: Reliable Verification Network -->
+  <section id="trusted-network" class="site-section alt-bg">
+    <div class="section-container">
+      <div class="section-heading">
+        <span class="hero-kicker">CURATED CREDIBILITY TIERS</span>
+        <h2>Reliable Websites &amp; Fact-Checkers Checked</h2>
+        <p>Every retrieved link is scored by source authority, official status, and lookalike typosquatting checks.</p>
+      </div>
+      <div class="network-grid">
+        <div class="network-card">
+          <span class="pill-tier">IFCN FACT-CHECKERS</span>
+          <h3>Dedicated Fact-Check Desks</h3>
+          <p>PIB Fact Check, Alt News, BOOM Live, Snopes, PolitiFact, AFP Fact Check, Reuters Fact Check, Full Fact, Vishvas News, Factly.</p>
+        </div>
+        <div class="network-card">
+          <span class="pill-real">TIER-1 OFFICIAL &amp; WIRES</span>
+          <h3>Primary Agencies &amp; Gov Portals</h3>
+          <p>Reuters, Associated Press, BBC, WHO, NASA, CDC, RBI, ISRO, IMF, Nature, The Lancet, and verified <code>.gov</code> / <code>.edu</code> domains.</p>
+        </div>
+        <div class="network-card">
+          <span class="pill-warn">GUARDED &amp; FLAGGED</span>
+          <h3>Spoof, Social &amp; Satire Filter</h3>
+          <p>Flags unverified social forwards (WhatsApp, X, Telegram), known satire/hoax portals, and lookalike typosquat domains via Levenshtein detection.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Website Section: REST API & CLI Integration -->
+  <section id="api-docs" class="site-section">
+    <div class="section-container">
+      <div class="section-heading">
+        <span class="hero-kicker">DEVELOPER &amp; AUTOMATION READY</span>
+        <h2>REST API &amp; Terminal CLI</h2>
+        <p>Integrate VeritasGuard AI into WhatsApp bots, browser extensions, or editorial workflows.</p>
+      </div>
+      <div class="two-col">
+        <div class="sub-card">
+          <div class="claim-top">
+            <h5>Verify via HTTP JSON / Multipart API</h5>
+            <button id="btnCopyCurl" type="button" class="btn-mini">Copy cURL</button>
+          </div>
+          <pre id="curlSnippet" class="code-box">curl -X POST http://127.0.0.1:8088/api/analyze \
+  -H "Content-Type: application/json" \
+  -d '{"text": "ISRO Chandrayaan-3 landed near the lunar south pole"}'</pre>
+        </div>
+        <div class="sub-card">
+          <div class="claim-top">
+            <h5>Verify WhatsApp Screenshot via Python / CLI</h5>
+            <button id="btnCopyCli" type="button" class="btn-mini">Copy CLI</button>
+          </div>
+          <pre id="cliSnippet" class="code-box">python run.py verify --image "assets/demo_whatsapp/wa_fake_rbi_forward.png" --debug
+python run.py verify --url "https://www.nasa.gov/mission/artemis/" --debug</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="section-container footer-inner">
+      <div><strong>VeritasGuard AI v2.0</strong> · High-Configuration Multi-Modal Fake News Detector</div>
+      <div class="muted-small">Built with Starlette, OpenCV ELA, Windows Native OCR, Hybrid TF-IDF AI &amp; Live Web Verification</div>
+    </div>
+  </footer>
+
+  <!-- Settings / Configuration Modal -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>High-Configuration Pipeline Settings</h3>
+        <button class="modal-close" data-close="settingsModal" type="button">&times;</button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <div class="form-grid">
+          <label class="toggle-row">
+            <input type="checkbox" id="cfgLiveWeb" />
+            <span>Enable Live Cross-Verification Across Reliable Websites</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="cfgStrictMode" />
+            <span>Strict Fact-Check Mode (penalize uncorroborated extraordinary claims)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="cfgTyposquat" />
+            <span>Enable Domain Typosquatting &amp; Brand Spoof Detection</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="cfgEla" />
+            <span>Enable Image Error Level Analysis (ELA) Forensics</span>
+          </label>
+        </div>
+
+        <div class="form-cols mt-14">
+          <div>
+            <label class="field-label" for="cfgTimeout">Web Timeout (sec)</label>
+            <input id="cfgTimeout" type="number" min="2" max="30" />
+          </div>
+          <div>
+            <label class="field-label" for="cfgMaxClaims">Max Atomic Claims</label>
+            <input id="cfgMaxClaims" type="number" min="1" max="10" />
+          </div>
+          <div>
+            <label class="field-label" for="cfgOcrBackend">OCR Backend</label>
+            <select id="cfgOcrBackend">
+              <option value="auto">auto (Vision LLM -> Tesseract -> Windows OCR)</option>
+              <option value="windows_ocr">windows_ocr (Built-in Windows WinRT)</option>
+              <option value="tesseract">tesseract (CLI Binary)</option>
+              <option value="vision_llm">vision_llm (Configured Multimodal LLM)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="cfgLlmProvider">Optional Multimodal LLM</label>
+            <select id="cfgLlmProvider">
+              <option value="none">none (100% Free Local + Web Verification)</option>
+              <option value="gemini">gemini (Google Gemini API)</option>
+              <option value="openai">openai (OpenAI / Compatible API)</option>
+              <option value="ollama">ollama (Local Ollama Vision/Text)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-cols mt-12">
+          <div>
+            <label class="field-label" for="cfgGeminiKey">Gemini API Key (Optional)</label>
+            <input id="cfgGeminiKey" type="password" placeholder="Leave blank or keep existing..." />
+          </div>
+          <div>
+            <label class="field-label" for="cfgOpenaiKey">OpenAI API Key (Optional)</label>
+            <input id="cfgOpenaiKey" type="password" placeholder="Leave blank or keep existing..." />
+          </div>
+          <div>
+            <label class="field-label" for="cfgFactCheckKey">Google Fact Check API Key (Optional)</label>
+            <input id="cfgFactCheckKey" type="password" placeholder="Optional ClaimReview API key..." />
+          </div>
+          <div>
+            <label class="field-label" for="cfgGeminiModel">Gemini Model</label>
+            <input id="cfgGeminiModel" type="text" />
+          </div>
+        </div>
+
+        <h4 class="mt-16">Fusion Weights (Auto-Normalized)</h4>
+        <div class="weights-grid">
+          <div><label class="field-label">Web Verify</label><input id="wWeb" type="number" step="0.01" min="0" max="1" /></div>
+          <div><label class="field-label">AI Model</label><input id="wAi" type="number" step="0.01" min="0" max="1" /></div>
+          <div><label class="field-label">Linguistics</label><input id="wLing" type="number" step="0.01" min="0" max="1" /></div>
+          <div><label class="field-label">Source/URL</label><input id="wSrc" type="number" step="0.01" min="0" max="1" /></div>
+          <div><label class="field-label">Image ELA</label><input id="wImg" type="number" step="0.01" min="0" max="1" /></div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btnRetrainModel" class="btn btn-ghost" type="button">Retrain AI Model</button>
+          <div class="spacer"></div>
+          <button class="btn btn-ghost" data-close="settingsModal" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Configuration</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Trusted Sources Modal -->
+  <div id="sourcesModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Trusted Websites &amp; Source Credibility Registry</h3>
+        <button class="modal-close" data-close="sourcesModal" type="button">&times;</button>
+      </div>
+      <div id="sourcesModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
