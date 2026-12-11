@@ -263,7 +263,11 @@ def parse_article_html(html: str, final_url: str, trusted_sources: dict[str, Any
         if len(txt) < 30:
             continue
         low = txt.lower()
-        if any(noise in low for noise in ("accept cookies", "privacy policy", "subscribe now", "sign up for", "all rights reserved")):
+        if any(noise in low for noise in (
+            "accept cookies", "privacy policy", "subscribe now", "sign up for",
+            "all rights reserved", "read more ", "related stories", "more stories from",
+            "access 10 free stories", "sign-up/manage", "terms & condition", "get notified by email",
+        )):
             continue
         if txt not in seen:
             seen.add(txt)

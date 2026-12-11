@@ -22,6 +22,7 @@ from config.settings import ASSETS_DIR, BASE_DIR, load_settings, load_trusted_so
 
 WEB_DIR = BASE_DIR / "app" / "web"
 DEMO_WA_DIR = ASSETS_DIR / "demo_whatsapp"
+DOCS_DIR = BASE_DIR / "docs"
 
 _settings = load_settings()
 _pipeline = FakeNewsDetectorPipeline(_settings)
@@ -299,11 +300,39 @@ async def retrain_endpoint(request):
     return JSONResponse({"status": "retrained", "metrics": metrics})
 
 
+def _serve_pdf(filename: str, missing_msg: str):
+    pdf_file = DOCS_DIR / filename
+    if not pdf_file.exists():
+        return JSONResponse({"error": missing_msg}, status_code=404)
+    return Response(
+        pdf_file.read_bytes(),
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'inline; filename="{filename}"'},
+    )
+
+
+async def report_pdf(request):
+    return _serve_pdf(
+        "AI_Based_Fake_News_Detector_Project_Report.pdf",
+        "Project report PDF not generated yet.",
+    )
+
+
+async def paper_pdf(request):
+    return _serve_pdf(
+        "AI_Based_Fake_News_Detector_Research_Paper.pdf",
+        "Paper publication PDF not generated yet.",
+    )
+
+
 DEMO_WA_DIR.mkdir(parents=True, exist_ok=True)
 WEB_DIR.mkdir(parents=True, exist_ok=True)
+DOCS_DIR.mkdir(parents=True, exist_ok=True)
 
 routes = [
     Route("/", homepage),
+    Route("/report.pdf", report_pdf),
+    Route("/paper.pdf", paper_pdf),
     Route("/api/health", health),
     Route("/api/config", get_config, methods=["GET"]),
     Route("/api/config", update_config, methods=["POST"]),
@@ -317,6 +346,7 @@ routes = [
     Route("/api/retrain", retrain_endpoint, methods=["POST"]),
     Mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static"),
     Mount("/demo-assets", StaticFiles(directory=str(DEMO_WA_DIR)), name="demo_assets"),
+    Mount("/docs", StaticFiles(directory=str(DOCS_DIR)), name="docs"),
 ]
 
 app = Starlette(debug=_settings.app_debug, routes=routes)

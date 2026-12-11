@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from app.core.models import (
@@ -117,7 +118,7 @@ def compute_final_verdict(
         verification_status = "KNOWN_HOAX_SATIRE_OR_SPOOF_DOMAIN"
         override_reason = f"Source domain '{source_profile.domain}' flagged as {source_profile.trust_tier}."
 
-    elif fc_refutes >= 1 or (ref_score >= 0.65 and ref_score >= sup_score * 1.25):
+    elif (fc_refutes >= 1 and ref_score >= sup_score * 0.65) or (ref_score >= 0.65 and ref_score >= sup_score * 1.25):
         verdict = "FAKE"
         confidence = min(98.5, round(78.0 + min(20.5, ref_score * 13.0 + fc_refutes * 5.0), 1))
         verification_status = "DEBUNKED_BY_RELIABLE_SOURCES"
@@ -127,6 +128,7 @@ def compute_final_verdict(
         linguistic.extraordinary_claim_detected
         or (linguistic.is_whatsapp_forward and linguistic.sensationalism_score >= 0.25)
         or (image_forensics is not None and image_forensics.tampering_risk == "HIGH")
+        or bool(re.search(r"\b(?:died|dies|dead|death|passed away|passes away|demise|no more|killed)\b", extracted_text, flags=re.IGNORECASE))
     ):
         verdict = "FAKE"
         confidence = min(94.0, max(74.0, round((1.0 - blended_real_prob) * 100, 1)))

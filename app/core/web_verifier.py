@@ -8,7 +8,7 @@ import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any
-from urllib.parse import quote_plus
+from urllib.parse import parse_qs, quote_plus, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -79,6 +79,18 @@ def _parse_google_news_rss(
     return items
 
 
+def _unwrap_bing_url(link: str) -> str:
+    """Extract the real destination URL embedded inside Bing News apiclick redirect links."""
+    if not link:
+        return ""
+    if "bing.com/news/apiclick" in link.lower():
+        qs = parse_qs(urlparse(link).query)
+        target = (qs.get("url") or [""])[0].strip()
+        if target.startswith(("http://", "https://")):
+            return target
+    return link
+
+
 def _parse_bing_news_rss(
     xml_text: str,
     trusted_sources: dict[str, Any],
@@ -90,7 +102,8 @@ def _parse_bing_news_rss(
     root = ET.fromstring(xml_text)
     for item in root.findall(".//item")[:10]:
         title = _strip_html(item.findtext("title") or "")
-        link = (item.findtext("link") or "").strip()
+        raw_link = (item.findtext("link") or "").strip()
+        link = _unwrap_bing_url(raw_link)
         pub_date = (item.findtext("pubDate") or "").strip()
         desc = _strip_html(item.findtext("description") or "")
         # Bing News RSS includes <News:Source> inside namespace
@@ -358,12 +371,17 @@ def verify_claims_across_web(
             continue
         primary_q = claim.search_queries[0]
         fc_q = claim.search_queries[1] if len(claim.search_queries) > 1 else f"{primary_q} fact check"
+        undated_fc_q = claim.search_queries[2] if len(claim.search_queries) > 2 else ""
 
         tasks.append((_query_google_news, (primary_q, claim.claim_id, trusted_sources, settings, client, False)))
         tasks.append((_query_google_news, (primary_q, claim.claim_id, trusted_sources, settings, client, True)))
         tasks.append((_query_bing_news, (primary_q, claim.claim_id, trusted_sources, settings, client)))
         tasks.append((_query_wikipedia, (primary_q, claim.claim_id, trusted_sources, settings, client)))
-        tasks.append((_query_duckduckgo, (fc_q, claim.claim_id, trusted_sources, settings, client)))
+        tasks.append((_query_duckduckgo, (undated_fc_q or fc_q, claim.claim_id, trusted_sources, settings, client)))
+        if undated_fc_q and undated_fc_q != primary_q:
+            undated_core = re.sub(r"\bfact\s+check$", "", undated_fc_q, flags=re.IGNORECASE).strip()
+            if undated_core and undated_core.lower() != primary_q.lower():
+                tasks.append((_query_google_news, (undated_core, claim.claim_id, trusted_sources, settings, client, False)))
         if settings.google_factcheck_api_key:
             tasks.append((_query_google_factcheck_api, (primary_q, claim.claim_id, trusted_sources, settings, client)))
 
@@ -400,6 +418,7 @@ def verify_claims_across_web(
             snippet=item["snippet"],
             trust_tier=item["trust_tier"],
             explicit_rating=item.get("explicit_rating", ""),
+            domain=item.get("domain", ""),
         )
         if item["trust_tier"] in ("SOCIAL", "SATIRE_HOAX", "TYPOSQUAT") and stance == "SUPPORTS":
             stance = "NEUTRAL"

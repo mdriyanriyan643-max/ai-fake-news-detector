@@ -108,6 +108,14 @@ class TestEndToEndPipelineAndAPI(unittest.TestCase):
                 self.assertEqual(code_d, 200)
                 self.assertGreaterEqual(len(json.loads(raw_d)["demos"]), 5)
 
+                code_pdf, raw_pdf = await _call_asgi(app, "GET", "/report.pdf")
+                self.assertEqual(code_pdf, 200)
+                self.assertTrue(raw_pdf.startswith(b"%PDF-"))
+
+                code_paper, raw_paper = await _call_asgi(app, "GET", "/paper.pdf")
+                self.assertEqual(code_paper, 200)
+                self.assertTrue(raw_paper.startswith(b"%PDF-"))
+
                 payload = json.dumps({
                     "text": "Forwarded many times: URGENT!! Free government laptop giveaway click link now!!"
                 }).encode("utf-8")

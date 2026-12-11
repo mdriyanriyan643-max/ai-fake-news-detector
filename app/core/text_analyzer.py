@@ -17,6 +17,7 @@ _STOPWORDS = {
     "who", "what", "when", "where", "why", "how", "which", "while", "after", "before", "over",
     "under", "between", "against", "said", "says", "reported", "according", "news", "breaking",
     "urgent", "alert", "forwarded", "forward", "please", "share", "confirmed", "official",
+    "ha", "hai", "kya", "sach",
 }
 
 _WHATSAPP_FORWARD_PHRASES = [
@@ -159,6 +160,7 @@ def _clean_claim_for_query(sentence: str) -> str:
     """Strip clickbait/forward framing so web search hits factual articles cleanly."""
     s = re.sub(r"https?://\S+", " ", sentence)
     s = re.sub(r"\b(?:forwarded many times|forwarded|urgent|breaking news|breaking|alert|share with all.*?groups|share before deleted|please share|must watch|shocking|100% confirmed|good morning)\b", " ", s, flags=re.IGNORECASE)
+    s = re.sub(r"\b(?:ha|hai|kya|sach)\b", " ", s, flags=re.IGNORECASE)
     s = re.sub(r"[🚨🔥⚠️❗❌✅💥👉🔴📢]+", " ", s)
     s = re.sub(r"[^\w\s₹$%.,'-]", " ", s)
     return re.sub(r"\s+", " ", s).strip()
@@ -179,6 +181,13 @@ def build_search_queries(claim_text: str, entities: list[str]) -> list[str]:
     # Explicit fact-check query
     short_tokens = " ".join(tokens[:7])
     queries.append(f"{short_tokens} fact check")
+
+    # Strip explicit numbers/month dates to surface undated fact-checks (e.g., celebrity death hoaxes with fake dates)
+    _months = {"january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"}
+    undated_tokens = [t for t in tokens if not re.fullmatch(r"\d+(?:[.,]\d+)?", t) and t.lower() not in _months]
+    if undated_tokens and len(undated_tokens) < len(tokens):
+        undated_fc = f"{' '.join(undated_tokens[:5])} fact check".strip()
+        queries.append(undated_fc)
 
     # Entity-anchored query when proper entities exist
     if entities:
@@ -236,13 +245,17 @@ def decompose_claims(text: str, title: str = "", max_claims: int = 5) -> list[At
 
     for part in raw_parts:
         s = re.sub(r"\s+", " ", part).strip(" -•*\t")
-        if len(s) < 18:
+        if len(s) < 15:
             continue
         low = s.lower()
-        # Skip pure call-to-action lines or short non-factual group/contact headers
+        # Skip pure call-to-action lines, sidebar story lists, paywall banners, or short non-factual headers
         if re.match(r"^(?:please\s+)?(?:share|forward|subscribe|follow|click)\b.{0,80}$", low):
             continue
-        if len(s.split()) <= 4 and not re.search(r"[.!?\d]", s):
+        if re.match(r"^(?:read more\b|related stories\b|more on this\b|watch more\b|published\s*-|updated\s*-)", low):
+            continue
+        if any(banner in low for banner in ("free stories every month", "access to comment on every story", "newsletter subscriptions")):
+            continue
+        if len(s.split()) <= 3 and not re.search(r"[.!?\d]", s):
             continue
         norm_key = re.sub(r"\W+", "", low)[:90]
         if norm_key in seen:
@@ -260,7 +273,16 @@ def decompose_claims(text: str, title: str = "", max_claims: int = 5) -> list[At
         candidates.append((1.0, combined.strip()[:260]))
 
     candidates.sort(key=lambda x: x[0], reverse=True)
-    # Re-order top claims in reading order when possible, keeping headline first
+    # Re-order so the explicit article headline (when available) always leads top verified claims
+    if clean_title and len(clean_title.strip()) >= 15:
+        t_low = clean_title.strip().lower()
+        title_idx = next((i for i, (_, text_c) in enumerate(candidates) if text_c.lower() == t_low), None)
+        if title_idx is not None and title_idx > 0:
+            title_item = candidates.pop(title_idx)
+            candidates.insert(0, title_item)
+        elif title_idx is None:
+            candidates.insert(0, (9.9, clean_title.strip()[:320]))
+
     selected = [c[1] for c in candidates[:max_claims]]
 
     claims: list[AtomicClaim] = []
