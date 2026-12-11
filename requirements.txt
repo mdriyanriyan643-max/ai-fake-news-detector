@@ -1,13 +1,7 @@
-# Core runtime (pre-installed compatible with Python 3.15)
+# Lightweight runtime (Vercel Python Serverless & local Web/CLI)
 starlette>=0.40.0
 uvicorn>=0.30.0
 python-multipart>=0.0.9
 requests>=2.31.0
 beautifulsoup4>=4.12.0
 pillow>=10.0.0
-opencv-python>=4.9.0
-numpy>=2.0.0
-
-# Optional enhancements (automatically used when available)
-pytesseract>=0.3.10
-scikit-learn>=1.5.0

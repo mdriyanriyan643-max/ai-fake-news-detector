@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import json
 import sqlite3
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -12,8 +13,13 @@ from typing import Any
 class HistoryStore:
     def __init__(self, db_path: str | Path) -> None:
         self.db_path = Path(db_path)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self._init_db()
+        try:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            self._init_db()
+        except (OSError, sqlite3.OperationalError):
+            self.db_path = Path(tempfile.gettempdir()) / "veritasguard_history.db"
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
+            self._init_db()
 
     def _connect(self) -> contextlib.closing[sqlite3.Connection]:
         conn = sqlite3.connect(str(self.db_path), timeout=10)

@@ -325,9 +325,11 @@ async def paper_pdf(request):
     )
 
 
-DEMO_WA_DIR.mkdir(parents=True, exist_ok=True)
-WEB_DIR.mkdir(parents=True, exist_ok=True)
-DOCS_DIR.mkdir(parents=True, exist_ok=True)
+for _static_dir in (DEMO_WA_DIR, WEB_DIR, DOCS_DIR):
+    try:
+        _static_dir.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        pass
 
 routes = [
     Route("/", homepage),

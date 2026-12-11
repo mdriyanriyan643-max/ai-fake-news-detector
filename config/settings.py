@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -14,7 +15,12 @@ DATA_DIR = BASE_DIR / "data"
 MODELS_DIR = BASE_DIR / "models"
 STORAGE_DIR = BASE_DIR / "storage"
 ASSETS_DIR = BASE_DIR / "assets"
-RUNTIME_CONFIG_PATH = STORAGE_DIR / "runtime_config.json"
+IS_VERCEL = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+RUNTIME_CONFIG_PATH = (
+    Path(tempfile.gettempdir()) / "veritasguard_runtime_config.json"
+    if IS_VERCEL
+    else STORAGE_DIR / "runtime_config.json"
+)
 TRUSTED_SOURCES_PATH = CONFIG_DIR / "trusted_sources.json"
 
 
@@ -139,8 +145,16 @@ class AppSettings:
         return data
 
     def save_runtime_overrides(self) -> None:
-        STORAGE_DIR.mkdir(parents=True, exist_ok=True)
-        RUNTIME_CONFIG_PATH.write_text(json.dumps(asdict(self), indent=2), encoding="utf-8")
+        cfg_path = (
+            Path(tempfile.gettempdir()) / "veritasguard_runtime_config.json"
+            if (os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+            else RUNTIME_CONFIG_PATH
+        )
+        try:
+            cfg_path.parent.mkdir(parents=True, exist_ok=True)
+            cfg_path.write_text(json.dumps(asdict(self), indent=2), encoding="utf-8")
+        except OSError:
+            pass
 
     def apply_updates(self, updates: dict[str, Any]) -> None:
         bool_fields = {
@@ -201,15 +215,21 @@ class AppSettings:
 def load_settings() -> AppSettings:
     """Load settings from defaults -> .env -> environment -> runtime_config.json."""
     load_dotenv_file()
+    is_vercel = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
     cloud_port = os.getenv("PORT") or ("7860" if os.getenv("SPACE_ID") else "")
-    default_host = "0.0.0.0" if cloud_port else "127.0.0.1"
+    default_host = "0.0.0.0" if (cloud_port or is_vercel) else "127.0.0.1"
     resolved_port = _parse_int(cloud_port or os.getenv("APP_PORT"), 8088)
+    default_db_path = (
+        os.getenv("DB_PATH")
+        or (str(Path(tempfile.gettempdir()) / "veritasguard_history.db") if is_vercel else str(STORAGE_DIR / "history.db"))
+    )
     s = AppSettings(
         app_host=os.getenv("APP_HOST", default_host),
         app_port=resolved_port,
-        app_debug=_parse_bool(os.getenv("APP_DEBUG"), not bool(cloud_port)),
+        app_debug=_parse_bool(os.getenv("APP_DEBUG"), not (bool(cloud_port) or is_vercel)),
         log_level=os.getenv("LOG_LEVEL", "INFO"),
-        public_demo_mode=_parse_bool(os.getenv("PUBLIC_DEMO_MODE"), False),
+        public_demo_mode=_parse_bool(os.getenv("PUBLIC_DEMO_MODE"), is_vercel),
+        db_path=default_db_path,
         admin_token=os.getenv("ADMIN_TOKEN", ""),
         max_upload_mb=max(1, _parse_int(os.getenv("MAX_UPLOAD_MB"), 10)),
         enable_live_web_verification=_parse_bool(os.getenv("ENABLE_LIVE_WEB_VERIFICATION"), True),
@@ -237,9 +257,14 @@ def load_settings() -> AppSettings:
         weight_source_forensics=_parse_float(os.getenv("WEIGHT_SOURCE_FORENSICS"), 0.10),
         weight_image_forensics=_parse_float(os.getenv("WEIGHT_IMAGE_FORENSICS"), 0.05),
     )
-    if RUNTIME_CONFIG_PATH.exists():
+    runtime_cfg = (
+        Path(tempfile.gettempdir()) / "veritasguard_runtime_config.json"
+        if is_vercel
+        else RUNTIME_CONFIG_PATH
+    )
+    if runtime_cfg.exists():
         try:
-            saved = json.loads(RUNTIME_CONFIG_PATH.read_text(encoding="utf-8"))
+            saved = json.loads(runtime_cfg.read_text(encoding="utf-8"))
             if isinstance(saved, dict):
                 for key, val in saved.items():
                     if hasattr(s, key) and key not in {"model_path", "metrics_path", "db_path"}:
@@ -250,6 +275,9 @@ def load_settings() -> AppSettings:
     if cloud_port:
         s.app_port = _parse_int(cloud_port, s.app_port)
         s.app_host = os.getenv("APP_HOST", "0.0.0.0")
+    if is_vercel:
+        s.public_demo_mode = _parse_bool(os.getenv("PUBLIC_DEMO_MODE"), True)
+        s.app_debug = _parse_bool(os.getenv("APP_DEBUG"), False)
     return s
 
 

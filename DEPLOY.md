@@ -31,6 +31,10 @@ git push -u origin main
 
 Once your repository is on GitHub, you can deploy a permanent public `https://...` website in 2 minutes:
 
+- **Vercel (1-Click Serverless via `vercel.json` + `api/index.py`)**:
+  1. Sign in at https://vercel.com with GitHub → **Add New → Project** → import `ai-fake-news-detector`.
+  2. Vercel detects `vercel.json`, `api/index.py`, and slim `requirements.txt` (~30 MB, using the built-in pure-Pillow ELA fallback and `/tmp` SQLite history).
+  3. *(Optional)* Set `LLM_PROVIDER=gemini` + `GEMINI_API_KEY` (or OpenAI) in Vercel Environment Variables if you want cloud OCR on WhatsApp image uploads in serverless mode; text and URL checks work with zero keys out of the box.
 - **Render.com (1-Click Blueprint via `render.yaml`)**:
   1. Sign in at https://render.com with GitHub → **New → Blueprint**.
   2. Select your `ai-fake-news-detector` repository.

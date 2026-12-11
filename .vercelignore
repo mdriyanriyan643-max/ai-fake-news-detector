@@ -1,0 +1,14 @@
+# Exclude local databases, tests, build artifacts, and duplicate full 30-page backup from Vercel Lambda
+storage/*.db
+storage/*.db-journal
+storage/runtime_config.json
+tests/
+docs/AI_Based_Fake_News_Detector_Full_30_Pages.pdf
+docs/AI_Based_Fake_News_Detector_Project_Report.html
+docs/AI_Based_Fake_News_Detector_Research_Paper.html
+scripts/generate_project_report.py
+scripts/generate_research_paper.py
+Start_Website.bat
+__pycache__/
+*.pyc
+.env

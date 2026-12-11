@@ -70,6 +70,45 @@ class TestImageForensicsAndOCR(unittest.TestCase):
         self.assertEqual(cleaned, "RBI banned 500 notes tonight")
         self.assertGreaterEqual(len(noise), 3)
 
+    def test_pillow_only_fallback_without_cv2_or_numpy(self) -> None:
+        from app.core import image_forensics
+
+        orig_cv2 = image_forensics.cv2
+        orig_np = image_forensics.np
+        image_forensics.cv2 = None
+        image_forensics.np = None
+        try:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                light_path = Path(tmpdir) / "wa_light_pil.png"
+                dark_path = Path(tmpdir) / "wa_dark_pil.png"
+                render_whatsapp_screenshot(
+                    light_path,
+                    contact_name="Family Group",
+                    forwarded_label="Forwarded many times",
+                    message_text="RBI circular test without OpenCV.",
+                    dark_mode=False,
+                )
+                render_whatsapp_screenshot(
+                    dark_path,
+                    contact_name="Alerts",
+                    forwarded_label="Forwarded many times",
+                    message_text="Dark mode test without OpenCV.",
+                    dark_mode=True,
+                )
+                f_light, v_light, is_dark = analyze_image_forensics(light_path.read_bytes(), enable_ela=True)
+                self.assertTrue(f_light.is_whatsapp_like)
+                self.assertFalse(is_dark)
+                self.assertTrue(base64.b64decode(f_light.ela_heatmap_b64).startswith(b"\x89PNG"))
+                self.assertIn("clahe_gray", v_light)
+
+                f_dark, v_dark, is_dark2 = analyze_image_forensics(dark_path.read_bytes(), enable_ela=True)
+                self.assertTrue(is_dark2)
+                self.assertIn("dark_inverted", v_dark)
+                self.assertEqual(f_dark.qr_urls, [])
+        finally:
+            image_forensics.cv2 = orig_cv2
+            image_forensics.np = orig_np
+
 
 if __name__ == "__main__":
     unittest.main()

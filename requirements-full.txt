@@ -1,0 +1,6 @@
+# Full local/Docker runtime (adds OpenCV QR decoding, NumPy vectorization, and optional extras)
+-r requirements.txt
+opencv-python>=4.9.0
+numpy>=2.0.0
+pytesseract>=0.3.10
+scikit-learn>=1.5.0

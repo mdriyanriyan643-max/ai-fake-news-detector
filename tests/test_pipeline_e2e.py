@@ -178,6 +178,39 @@ class TestEndToEndPipelineAndAPI(unittest.TestCase):
             else:
                 os.environ["PORT"] = orig_port
 
+    def test_vercel_entrypoint_and_env_defaults(self) -> None:
+        import os
+        from api.index import app as vercel_app
+        from config.settings import STORAGE_DIR, load_settings
+
+        orig_vercel = os.environ.get("VERCEL")
+        os.environ["VERCEL"] = "1"
+        try:
+            s = load_settings()
+            self.assertEqual(s.app_host, "0.0.0.0")
+            self.assertTrue(s.public_demo_mode)
+            self.assertFalse(s.app_debug)
+            self.assertNotIn(str(STORAGE_DIR), s.db_path)
+
+            async def _check():
+                c_root, body_root = await _call_asgi(vercel_app, "GET", "/")
+                self.assertEqual(c_root, 200)
+                self.assertIn(b"VeritasGuard AI", body_root)
+
+                c_health, _ = await _call_asgi(vercel_app, "GET", "/api/health")
+                self.assertEqual(c_health, 200)
+
+                c_paper, body_paper = await _call_asgi(vercel_app, "GET", "/paper.pdf")
+                self.assertEqual(c_paper, 200)
+                self.assertTrue(body_paper.startswith(b"%PDF-"))
+
+            asyncio.run(_check())
+        finally:
+            if orig_vercel is None:
+                os.environ.pop("VERCEL", None)
+            else:
+                os.environ["VERCEL"] = orig_vercel
+
 
 if __name__ == "__main__":
     unittest.main()
